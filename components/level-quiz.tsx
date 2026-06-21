@@ -304,28 +304,32 @@ export function LevelQuiz({
                 feedback && "cursor-default",
               )}
             >
-              <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-muted">
-                <div
-                  className={cn(
-                    "relative size-full",
-                    option.imageSrcRight ? "grid grid-cols-2 gap-1" : "",
-                    option.transform ? TILE_TRANSFORM_CLASS[option.transform] : "",
-                  )}
-                >
-                  <div className="relative min-h-0 min-w-0">
-                    <Image
-                      src={option.imageSrc}
-                      alt=""
-                      fill
-                      className={cn("object-contain", hideOptionLabels ? "p-1 sm:p-1.5" : "p-2")}
-                      sizes="200px"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement
-                        target.style.display = "none"
-                      }}
-                    />
-                  </div>
-                  {option.imageSrcRight && (
+              <div
+                className={cn(
+                  "relative aspect-square w-full overflow-hidden rounded-xl",
+                  option.backgroundColor ? undefined : "bg-muted",
+                )}
+                style={
+                  option.backgroundColor
+                    ? { backgroundColor: option.backgroundColor }
+                    : undefined
+                }
+              >
+                {option.imageSrcRight ? (
+                  <div className="relative grid size-full grid-cols-2 gap-1">
+                    <div className="relative min-h-0 min-w-0">
+                      <Image
+                        src={option.imageSrc}
+                        alt=""
+                        fill
+                        className={cn("object-contain", hideOptionLabels ? "p-1 sm:p-1.5" : "p-2")}
+                        sizes="200px"
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement
+                          target.style.display = "none"
+                        }}
+                      />
+                    </div>
                     <div className="relative min-h-0 min-w-0">
                       <Image
                         src={option.imageSrcRight}
@@ -339,8 +343,27 @@ export function LevelQuiz({
                         }}
                       />
                     </div>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div
+                    className={cn(
+                      "relative size-full",
+                      option.transform ? TILE_TRANSFORM_CLASS[option.transform] : "",
+                    )}
+                  >
+                    <Image
+                      src={option.imageSrc}
+                      alt=""
+                      fill
+                      className={cn("object-contain", hideOptionLabels ? "p-1 sm:p-1.5" : "p-2")}
+                      sizes="200px"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement
+                        target.style.display = "none"
+                      }}
+                    />
+                  </div>
+                )}
               </div>
               {!hideOptionLabels && (
                 <span className="font-heading text-sm font-bold text-foreground">

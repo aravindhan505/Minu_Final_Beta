@@ -1,5 +1,6 @@
 "use client"
 
+import { fireConfetti } from "@/lib/confetti"
 import { planetAudio } from "@/lib/minu-config"
 
 // =============================================================
@@ -17,15 +18,13 @@ type TTSOptions = {
 }
 
 let _soundEnabled = true
-let _bgmVolume = 0.6    // 0–1 scale (default 60%)
 let _sfxVolume = 0.8    // 0–1 scale (default 80%)
 let _voiceVolume = 0.8  // 0–1 scale (default 80%)
 
-/** Master switch — set to false to mute all SFX, TTS, and background music. */
+/** Master switch — set to false to mute all SFX and TTS. */
 export function setSoundEnabled(enabled: boolean): void {
   _soundEnabled = enabled
   if (!enabled) stopSpeaking()
-  updateBGMVolume()
 }
 
 /** Check if sound is enabled. */
@@ -39,24 +38,11 @@ export function isSoundEnabled(): boolean {
  */
 export function temporarilyEnableSound(): void {
   _soundEnabled = true
-  updateBGMVolume()
 }
 
 export function restoreSoundState(enabled: boolean): void {
   _soundEnabled = enabled
   if (!enabled) stopSpeaking()
-  updateBGMVolume()
-}
-
-/** Set background music volume (0–1). */
-export function setBGMVolume(v: number): void {
-  _bgmVolume = Math.max(0, Math.min(1, v))
-  updateBGMVolume()
-}
-
-/** Get background music volume (0–1). */
-export function getBGMVolume(): number {
-  return _bgmVolume
 }
 
 /** Set SFX volume (0–1). */
@@ -194,8 +180,9 @@ export function playClick(): void {
   playTone(800, 0.08, "sine", 0.1)
 }
 
-/** Level complete fanfare — ascending notes. */
+/** Level complete fanfare — ascending notes + confetti burst. */
 export function playFanfare(): void {
+  fireConfetti()
   if (!_soundEnabled) return
   const ctx = getAudioContext()
   if (!ctx) return
@@ -264,8 +251,11 @@ export function playTraceDot(litCount = 0): void {
 // ─── Narrator MP3 Playback ─────────────────────────────────
 
 let currentNarratorAudio: HTMLAudioElement | null = null
-let mapExplainPlayedThisSession = false
+let mapExplainInFlight = false
+const pendingMapExplainCallbacks: Array<(() => void) | undefined> = []
 let audioUnlockedFromGesture = false
+
+export const MINU_MAP_EXPLAINED_KEY = "minu-map-explained"
 
 /** Tiny silent WAV — primes autoplay after a real tap/click (required on production HTTPS). */
 const SILENT_WAV =
@@ -355,19 +345,51 @@ export function playPlanetNarrator(levelId: number): void {
   playNarratorSrc(`/audio/planets/${filename}`)
 }
 
-/** Play the planet-map narrator line at most once per browser session. */
+export function hasMapBeenExplained(): boolean {
+  if (typeof window === "undefined") return false
+  return localStorage.getItem(MINU_MAP_EXPLAINED_KEY) === "true"
+}
+
+function markMapExplained(): void {
+  if (typeof window === "undefined") return
+  localStorage.setItem(MINU_MAP_EXPLAINED_KEY, "true")
+}
+
+function finishMapExplain(): void {
+  mapExplainInFlight = false
+  markMapExplained()
+  const callbacks = pendingMapExplainCallbacks.splice(0)
+  callbacks.forEach((cb) => cb?.())
+}
+
+/** Play the planet-map intro line once ever; planet names take over after it ends. */
 export function playMapExplainOnce(options?: { onComplete?: () => void }): void {
-  if (mapExplainPlayedThisSession) {
+  if (hasMapBeenExplained()) {
     options?.onComplete?.()
     return
   }
-  mapExplainPlayedThisSession = true
-  playNarratorFile("narrator_map_explain.mp3", { onEnd: options?.onComplete })
+
+  if (mapExplainInFlight) {
+    pendingMapExplainCallbacks.push(options?.onComplete)
+    return
+  }
+
+  mapExplainInFlight = true
+  pendingMapExplainCallbacks.push(options?.onComplete)
+
+  playNarratorFile("narrator_map_explain.mp3", {
+    onEnd: finishMapExplain,
+    onError: finishMapExplain,
+  })
 }
 
-/** Reset map narrator guard (e.g. after a full app reload in dev). */
+/** Reset map narrator guard (e.g. Reset Progress). */
 export function resetMapExplainSession(): void {
-  mapExplainPlayedThisSession = false
+  mapExplainInFlight = false
+  pendingMapExplainCallbacks.length = 0
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(MINU_MAP_EXPLAINED_KEY)
+  }
 }
 
 export const MINU_VISITED_KEY = "minu-visited"
@@ -405,92 +427,4 @@ export function isNarratorPlaying(): boolean {
   return !currentNarratorAudio.paused && !currentNarratorAudio.ended
 }
 
-// ─── Background Music (Ambient Space Loop) ───────────────────
 
-let bgmNodes: { osc1: OscillatorNode; osc2: OscillatorNode; osc3: OscillatorNode; lfo: OscillatorNode; lfoGain: GainNode; masterGain: GainNode } | null = null
-let bgmPlaying = false
-
-/**
- * Start ambient space background music.
- * Three detuned sine oscillators with a slow LFO for a dreamy, evolving pad.
- */
-export function startBGM(): void {
-  if (typeof window === "undefined") return
-  if (bgmPlaying) return
-  const ctx = getAudioContext()
-  if (!ctx) return
-  if (ctx.state === "suspended") ctx.resume()
-
-  // Master gain (very quiet — background only)
-  const masterGain = ctx.createGain()
-  masterGain.gain.setValueAtTime(_soundEnabled ? _bgmVolume * 0.12 : 0, ctx.currentTime)
-  masterGain.connect(ctx.destination)
-
-  // Three detuned sine oscillators for a warm pad chord (D3, F#3, A3)
-  const freqs = [146.83, 185.0, 220.0]
-  const oscs = freqs.map((f) => {
-    const osc = ctx.createOscillator()
-    osc.type = "sine"
-    osc.frequency.setValueAtTime(f, ctx.currentTime)
-    osc.detune.setValueAtTime(Math.random() * 6 - 3, ctx.currentTime) // slight detune
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(0.35, ctx.currentTime)
-    osc.connect(g)
-    g.connect(masterGain)
-    return osc
-  })
-
-  // Slow LFO modulating pitch for movement
-  const lfo = ctx.createOscillator()
-  lfo.type = "sine"
-  lfo.frequency.setValueAtTime(0.08, ctx.currentTime) // very slow
-  const lfoGain = ctx.createGain()
-  lfoGain.gain.setValueAtTime(1.5, ctx.currentTime) // subtle pitch wobble
-  lfo.connect(lfoGain)
-  lfoGain.connect(oscs[0].frequency)
-  lfoGain.connect(oscs[2].frequency)
-
-  oscs.forEach((o) => o.start())
-  lfo.start()
-
-  bgmNodes = { osc1: oscs[0], osc2: oscs[1], osc3: oscs[2], lfo, lfoGain, masterGain }
-  bgmPlaying = true
-}
-
-/** Stop background music. */
-export function stopBGM(): void {
-  if (!bgmNodes) return
-  try {
-    bgmNodes.osc1.stop()
-    bgmNodes.osc2.stop()
-    bgmNodes.osc3.stop()
-    bgmNodes.lfo.stop()
-    bgmNodes.osc1.disconnect()
-    bgmNodes.osc2.disconnect()
-    bgmNodes.osc3.disconnect()
-    bgmNodes.lfo.disconnect()
-    bgmNodes.lfoGain.disconnect()
-    bgmNodes.masterGain.disconnect()
-  } catch {
-    // Already stopped/disconnected
-  }
-  bgmNodes = null
-  bgmPlaying = false
-}
-
-/** Fade background music volume in/out based on sound state. */
-export function updateBGMVolume(): void {
-  if (!bgmNodes) return
-  const ctx = getAudioContext()
-  if (!ctx) return
-  const target = _soundEnabled ? _bgmVolume * 0.12 : 0  // _bgmVolume 0–1 maps to 0–0.12 gain
-  bgmNodes.masterGain.gain.linearRampToValueAtTime(target, ctx.currentTime + 0.3)
-  if (_soundEnabled && !bgmPlaying) {
-    startBGM()
-  } else if (!_soundEnabled && bgmPlaying) {
-    // Fade out then stop after a moment
-    setTimeout(() => {
-      if (!_soundEnabled) stopBGM()
-    }, 400)
-  }
-}

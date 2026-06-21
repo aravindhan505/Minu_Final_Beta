@@ -48,6 +48,8 @@ export type VisualChoiceOption = {
   imageSrc: string
   /** Second figure for side-by-side pair options (Level 4) */
   imageSrcRight?: string
+  /** Canvas behind silhouette — transparent interior shows this color (Level 1) */
+  backgroundColor?: string
   label: string
   correct: boolean
   /** CSS transform preview for CV transformation quiz items */
@@ -135,26 +137,26 @@ export type LevelModule = {
 export const defaultLevelConfigs: LevelConfig[] = [
   {
     id: 1,
-    slug: "pixel-to-colors",
-    title: "Pixel to Colors",
+    slug: "pixels-and-brightness",
+    title: "Pixels and Brightness",
     subtitle: "Level 1",
     description: "Teach Minu how computers store light as numbers.",
     color: "var(--chart-2)",
     icon: "Sun",
-    imageSrc: "/images/level1-bright.png",
-    referenceSrc: "/images/level1-dark.png",
+    imageSrc: "/images/level1/horse_black_reveal.png",
+    referenceSrc: "/images/level1/horse_black.png",
     sliders: [
       {
         id: "brightness",
         label: "Brightness",
         min: 0,
         max: 255,
-        defaultValue: 128,
-        color: "#e0e0e0",
+        defaultValue: 0,
+        color: "#e8c547",
       },
     ],
-    pixelInspectorEnabled: true,
-    splitViewEnabled: true,
+    pixelInspectorEnabled: false,
+    splitViewEnabled: false,
     minuReactions: [
       {
         trigger: "slider_extreme_min",
@@ -178,26 +180,11 @@ export const defaultLevelConfigs: LevelConfig[] = [
         pose: "thinking",
       },
     ],
-    quiz: [
-      {
-        type: "visual_choice",
-        question: "Which image is brighter?",
-        options: [
-          { imageSrc: "/images/quiz/q1-bright.png", label: "Bright", correct: true },
-          { imageSrc: "/images/quiz/q1-dark.png", label: "Dark", correct: false },
-        ],
-      },
-      {
-        type: "hands_on",
-        question: "Can you make this dark image look like this bright one?",
-        targetSliderValues: { brightness: 220 },
-        tolerance: 30,
-      },
-    ],
+    quiz: [],
     introLine:
-      "Hi friend! Today we're learning about brightness. Computers store light as numbers from 0 to 255!",
+      "Minu sees everything as numbers! Zero is dark, 255 is bright — let's use the slider to reveal hidden pictures!",
     completionLine:
-      "Amazing! You calibrated brightness! Now I can see numbers everywhere!",
+      "Wonderful! You understand brightness from 0 to 255. Minu's first lens is calibrated!",
   },
   {
     id: 2,

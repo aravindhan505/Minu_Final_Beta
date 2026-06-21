@@ -1,8 +1,8 @@
 // =============================================================
 // Minu's Magic Glasses — central, editable game configuration.
 
-/** TESTING: set false before release — unlocks all 5 levels on Planet Map. */
-export const TESTING_UNLOCK_ALL_LEVELS = true
+/** TESTING: set true to bypass planet locks during development. */
+export const TESTING_UNLOCK_ALL_LEVELS = false
 // Add / edit assets, levels and copy here without touching UI code.
 // =============================================================
 
@@ -62,7 +62,7 @@ export const planetImages: Record<number, string> = {
 
 /** Narrator clips that announce each planet name on the Planet Map. */
 export const planetAudio: Record<number, string> = {
-  1: "Pixel-to-Colors.mp3",
+  1: "pixels-brightness.mp3",
   2: "Color-Potion-Time.mp3",
   3: "Edge-Detection.mp3",
   4: "Feature-Recognition.mp3",
@@ -73,10 +73,10 @@ export const planetAudio: Record<number, string> = {
 export const levels: Level[] = [
   {
     id: 1,
-    slug: "pixel-to-colors",
-    title: "Pixel to Colors",
+    slug: "pixels-and-brightness",
+    title: "Pixels and Brightness",
     subtitle: "Level 1",
-    description: "Teach Minu how pixels turn into colors on screen.",
+    description: "Teach Minu how pixels store light as numbers and brightness.",
     color: "var(--chart-2)",
     icon: "Sun",
   },

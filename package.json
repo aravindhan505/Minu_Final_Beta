@@ -1,6 +1,6 @@
 {
-  "name": "my-project",
-  "version": "0.1.0",
+  "name": "minu-magic-glasses-beta",
+  "version": "1.0.0-beta",
   "private": true,
   "packageManager": "pnpm@11.7.0",
   "engines": {

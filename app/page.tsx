@@ -2,67 +2,93 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
+import { ConfettiLayer } from "@/components/confetti-layer"
+import { CreditsScreen } from "@/components/credits-screen"
 import { IntroScreen } from "@/components/intro-screen"
 import { HomeScreen } from "@/components/home-screen"
 import { CalibrationMap } from "@/components/calibration-map"
 import { LevelScreen } from "@/components/level-screen"
 import { minuPoses, TESTING_UNLOCK_ALL_LEVELS, type Level } from "@/lib/minu-config"
-import { playFanfare, setSoundEnabled, startBGM, stopBGM, setBGMVolume, getBGMVolume, setSFXVolume, getSFXVolume, setVoiceVolume, getVoiceVolume, playNarratorFile, resetWelcomeSession } from "@/lib/audio"
+import {
+  clearCompletedLevels,
+  getUnlockedLevel,
+  isAllLevelsComplete,
+  loadCompletedLevels,
+  saveCompletedLevels,
+} from "@/lib/progress"
+import {
+  playFanfare,
+  setSoundEnabled,
+  setSFXVolume,
+  getSFXVolume,
+  setVoiceVolume,
+  getVoiceVolume,
+  playNarratorFile,
+  resetWelcomeSession,
+} from "@/lib/audio"
 
-type Screen = "intro" | "home" | "map" | "level"
+type Screen = "intro" | "home" | "map" | "level" | "credits"
 
 export default function Page() {
   const [screen, setScreen] = useState<Screen>("intro")
   const [activeLevel, setActiveLevel] = useState<Level | null>(null)
   const [completed, setCompleted] = useState<number[]>([])
+  const [progressHydrated, setProgressHydrated] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
-  const [bgmVolume, setBgmVolume] = useState(() => Math.round(getBGMVolume() * 100))
   const [sfxVolume, setSfxVolume] = useState(() => Math.round(getSFXVolume() * 100))
   const [voiceVolume, setVoiceVolumeState] = useState(() => Math.round(getVoiceVolume() * 100))
   const [celebrating, setCelebrating] = useState(false)
   /** Which planet the map focuses on — persists across level complete / back navigation. */
   const [mapFocusLevelId, setMapFocusLevelId] = useState(1)
 
-  // The highest level the player can enter (next after the last completed one).
-  const unlockedLevel = TESTING_UNLOCK_ALL_LEVELS
-    ? 5
-    : completed.length === 0
-      ? 1
-      : Math.min(Math.max(...completed) + 1, 5)
+  const unlockedLevel = TESTING_UNLOCK_ALL_LEVELS ? 5 : getUnlockedLevel(completed)
 
-  // Sync sound toggle with audio module and start background music
-  useEffect(() => { setSoundEnabled(soundOn) }, [soundOn])
   useEffect(() => {
-    startBGM()
-    return () => stopBGM()
+    setCompleted(loadCompletedLevels())
+    setProgressHydrated(true)
   }, [])
 
+  useEffect(() => {
+    if (!progressHydrated) return
+    saveCompletedLevels(completed)
+  }, [completed, progressHydrated])
+
+  // Sync sound toggle with audio module
+  useEffect(() => {
+    setSoundEnabled(soundOn)
+  }, [soundOn])
+
   function handleComplete(levelId: number) {
-    setCompleted((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
+    const nextCompleted = completed.includes(levelId) ? completed : [...completed, levelId]
+    setCompleted(nextCompleted)
     setCelebrating(true)
     playFanfare()
 
-    const newCompleted = completed.includes(levelId) ? completed : [...completed, levelId]
-    const narratorFile =
-      newCompleted.length >= 5 ? "narrator_all_complete.mp3" : "narrator_level_complete.mp3"
+    const allDone = isAllLevelsComplete(nextCompleted)
+    const narratorFile = allDone ? "narrator_all_complete.mp3" : "narrator_level_complete.mp3"
 
-    let returnedToMap = false
-    const returnToMap = () => {
-      if (returnedToMap) return
-      returnedToMap = true
+    let finished = false
+    const finishCelebration = () => {
+      if (finished) return
+      finished = true
       setCelebrating(false)
-      setMapFocusLevelId(levelId)
-      setScreen("map")
+      if (allDone) {
+        setScreen("credits")
+      } else {
+        setMapFocusLevelId(levelId)
+        setScreen("map")
+      }
     }
 
     // Wait for narrator to finish — never cut off mid-sentence
-    playNarratorFile(narratorFile, { onEnd: returnToMap })
+    playNarratorFile(narratorFile, { onEnd: finishCelebration })
     // Safety net if the file is missing or playback fails
-    setTimeout(returnToMap, 15000)
+    setTimeout(finishCelebration, 15000)
   }
 
   return (
     <>
+      <ConfettiLayer />
       {screen === "intro" && <IntroScreen onFinish={() => setScreen("home")} />}
 
       {screen === "home" && (
@@ -73,15 +99,20 @@ export default function Page() {
           onToggleSound={() => setSoundOn((s) => !s)}
           onResetProgress={() => {
             setCompleted([])
+            clearCompletedLevels()
             setMapFocusLevelId(1)
             resetWelcomeSession()
           }}
-          bgmVolume={bgmVolume}
-          onBGMVolumeChange={(v) => { setBgmVolume(v); setBGMVolume(v / 100) }}
           sfxVolume={sfxVolume}
-          onSFXVolumeChange={(v) => { setSfxVolume(v); setSFXVolume(v / 100) }}
+          onSFXVolumeChange={(v) => {
+            setSfxVolume(v)
+            setSFXVolume(v / 100)
+          }}
           voiceVolume={voiceVolume}
-          onVoiceVolumeChange={(v) => { setVoiceVolumeState(v); setVoiceVolume(v / 100) }}
+          onVoiceVolumeChange={(v) => {
+            setVoiceVolumeState(v)
+            setVoiceVolume(v / 100)
+          }}
         />
       )}
 
@@ -93,6 +124,7 @@ export default function Page() {
           onFocusChange={setMapFocusLevelId}
           onBack={() => setScreen("home")}
           onSelectLevel={(level) => {
+            if (level.id > unlockedLevel) return
             setMapFocusLevelId(level.id)
             setActiveLevel(level)
             setScreen("level")
@@ -110,6 +142,8 @@ export default function Page() {
           onComplete={handleComplete}
         />
       )}
+
+      {screen === "credits" && <CreditsScreen onHome={() => setScreen("home")} />}
 
       {/* Celebration overlay */}
       {celebrating && (

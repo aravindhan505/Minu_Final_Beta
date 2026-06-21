@@ -1,0 +1,318 @@
+# Level 1: Pixels and Brightness — Narrator Audio Guide
+# =======================================================
+# Project: Minu's Magic Glasses
+# Planet: Pixels and Brightness (Level 1)
+#
+# PURPOSE
+# ───────
+# Complete list of NARRATOR voice lines for Level 1 only.
+# Generate each as an MP3, then drop into the folder below.
+#
+# LEVEL 1 FLOW (what the audio must match — June 2026 build)
+# ───────────────────────────────────────────────────────────
+# 1. Intro bridge — narrator_level1_intro.mp3 (Level5PartBridge on enter)
+#    Level-screen does NOT play intro globally — module owns timing via playLevel1Then()
+# 2. Brightness Activity — 3 rounds:
+#      Round 1 Horse — random mode (dark→bright OR bright→dark)
+#      Round 2 Cow   — always dark→bright (black silhouette · slide to 255)
+#      Round 3 Car   — always bright→dark (white silhouette · slide to 0)
+#    Kid moves Brightness slider (0–255), taps Check when target is reached
+# 3. Magic Reveal — full-color PNG per subject after each successful Check
+# 4. Final Quiz — 3 random from pool of 5 · pass 2/3 (67%) · retry reshuffles
+#
+# ACTIVITY MECHANICS (audio must teach this concept)
+# ────────────────────────────────────────────────
+# · Silhouette PNG = outline frame with TRANSPARENT interior (horse_black.png, etc.)
+# · Slider changes solid fill inside the hole: rgb(0,0,0) black → rgb(255,255,255) white
+# · dark→bright: starts at 0 (black fill on black bg) · target 255 (white fill) · solved
+# · bright→dark: starts at 255 (white fill on white bg) · target 0 (black fill) · solved
+# · Entire interior updates uniformly (not a radial spread from center)
+# · Reveal PNG (horse_black_reveal.png, etc.) shown ONLY on Magic Reveal screen — not during slider
+#
+# ROUND ASSIGNMENT (lib/level1-brightness.ts → getLevel1Rounds())
+# ─────────────────────────────────────────────────────────────
+# horse · random · horse_black.png or horse_white.png + matching _reveal.png
+# cow   · dark_to_bright · cow_black.png → cow_black_reveal.png
+# car   · bright_to_dark · car_white.png → car_white_reveal.png
+#
+# QUIZ POOL (5 total — app picks 3 per run; generate ALL 5 so any combo works)
+# ───────────────────────────────────────────────────────────────────────────────
+# which-brighter     · visual · "Which horse is BRIGHTER?" (images only — no labels)
+#                      correct: horse_black on white bg · wrong: horse_white on black bg
+# which-darker       · visual · "Which horse is DARKER?"
+#                      correct: horse_white on black bg · wrong: horse_black on white bg
+# brightest-number   · text   · "Which number means FULL BRIGHT?" → 255
+# darkest-number     · text   · "Which number means DARK (no light)?" → 0
+# slide-bright       · hands-on · slider to 255 (±30 tolerance)
+#
+# UI TEXT THE AUDIO SHOULD ALIGN WITH
+# ───────────────────────────────────
+# Intro bridge tagline: "Zero is dark, 255 is bright — use the slider to reveal three hidden pictures!"
+# Activity header: "Level 1 · Pixels and Brightness · Round N/3" / "[Horse|Cow|Car] Mystery"
+# Slider labels: "0 · dark" / "255 · bright" · live number badge on preview
+# dark→bright instruction: "It's so dark! Slide Brightness to the RIGHT → 255 to fill the middle with WHITE!"
+# bright→dark instruction: "So bright! Slide Brightness to the LEFT → 0 to fill the middle with BLACK!"
+# At target (on screen only — no MP3): "Perfect number! Tap the button to reveal the picture!"
+# Check button: "Check" (NOT "Light It Up" / "Dim It Down")
+# Hint button: "Hint"
+# Match success (before reveal screen): triggers fanfare + narrator_level1_match_success.mp3
+# Reveal title: "It's a [Horse|Cow|Car]!" · badge: "Brightness Reveal!"
+# Reveal body (on screen — mode-specific; see REVEAL_MESSAGES in level1-brightness.ts):
+#   horse dark→bright:  "You lit up the hidden horse! Sliding brightness to 255 filled the shape with white light!"
+#   horse bright→dark: "You found the horse! Sliding down to zero let Minu see the horse in the bright picture!"
+#   cow dark→bright:    "Moo! You brightened the picture and uncovered a cow hiding in the dark!"
+#   car bright→dark:    "Vroom! You slid to zero and found a car waiting in the bright light!"
+# Reveal buttons: "Next Picture" (rounds 1–2) · "Final Quiz" (round 3)
+# Quiz bridge tagline: "Three random questions from a pool of five — get 2 right to calibrate Minu's brightness lens!"
+# Quiz pass (on screen): "Wonderful! You understand brightness from 0 to 255!"
+#
+# VOICE DIRECTION
+# ───────────────
+# NARRATOR: Warm, friendly adult (PBS / Blue's Clues host)
+#   - Clear, slightly slow pace for ages 5–8
+#   - Encouraging, patient, never condescending
+#   - Say "zero" and "two fifty-five" (not "two hundred and fifty-five") for slider endpoints
+#   - Teach brightness as numbers: low = dark, high = bright, like a dimmer switch for pixels
+#
+# GENERATION SETTINGS
+# ───────────────────
+# Format: MP3, 44.1 kHz
+# Normalize peak: -3 dB
+# Keep volume consistent across all Level 1 files
+# Speed: Slightly slower than normal conversation
+#
+# WHERE TO PUT FILES
+# ──────────────────
+# public/audio/level_1/
+#
+# Planet name clip (separate folder — already received):
+#   public/audio/planets/pixels-brightness.mp3
+#
+# FILE NAMING: narrator_level1_<topic>.mp3
+# Use the exact filename shown before each block.
+#
+# ALREADY EXISTS (shared — do NOT re-generate unless updating)
+# ─────────────────────────────────────────────────────────────
+# narrator_quiz_correct.mp3
+# narrator_quiz_correct_amazing.mp3
+# narrator_quiz_incorrect.mp3
+# narrator_quiz_incorrect_try.mp3
+# narrator_level_complete.mp3
+#
+# CODE-GENERATED SFX (no MP3 needed)
+# ──────────────────────────────────
+# playFanfare() — round correct + quiz pass celebration (Web Audio API)
+# playError() — wrong Check feedback tone
+# playClick() — button taps + slider ticks
+#
+# SUPERSEDES (old minu-dialogues.txt + earlier level1audio drafts — do NOT use)
+# ─────────────────────────────────────────────────────────────────────────────
+# narrator_level1_instruction.mp3  — was pixel-tap UI (Level 1 has no pixel inspector)
+# narrator_level1_quiz.mp3           — was generic "which picture is brighter"
+# narrator_level1_quiz_hands_on.mp3  — replaced by narrator_level1_quiz_hands_on_bright.mp3
+# "Light It Up!" / "Dim It Down!" button labels — now standard "Check"
+# Quiz "Which picture is BRIGHTER/DARKER?" — now "Which horse is BRIGHTER/DARKER?"
+# Quiz options with "Bright"/"Dark" text labels — now image-only (hideOptionLabels)
+# Reveal image during slider activity — removed; solid B/W fill in transparent interior only
+# level1-bright.png / level1-dark.png legacy assets — replaced by horse/cow/car silhouettes
+#
+# WIRING TARGET (implemented — drop MP3s to hear them)
+# ─────────────────────────────────────────────────────
+# lib/level1-audio.ts
+#   playLevel1Narrator() / playLevel1Then() / playLevel1RevealForSubject()
+#   LEVEL1_QUIZ_QUESTION_AUDIO keyed by LEVEL1_QUIZ_POOL[].id
+# components/level-1-pixels-and-brightness.tsx
+#   intro-bridge · activity · reveal · quiz-bridge · quiz phases
+# components/level-screen.tsx
+#   Level 1 intro handled inside module (not global level-screen intro)
+#
+# TOTAL NARRATOR FILES TO GENERATE: 20
+# (narrator_level1_activity_intro.mp3 — REMOVED by user request; not wired)
+# =================================================
+
+
+# ============================================================
+# SECTION A — Level Entry (Intro Bridge)
+# ============================================================
+
+narrator_level1_intro.mp3
+  Trigger: Intro bridge mounts (Level5PartBridge · playLevel1Then → activity phase)
+  Text: "Welcome to Pixels and Brightness! Minu sees every pixel as a number — zero means dark, with no light at all, and two fifty-five means full bright! Use the brightness slider to fill hidden shapes with black or white, then discover what's hiding inside. Let's help Minu see!"
+  Emotion: Warm, teaching, inviting
+  Notes: REPLACES old minu-dialogues.txt intro (updated for silhouette + solid-fill mechanic)
+
+
+# ============================================================
+# SECTION B — Brightness Activity (3 rounds)
+# ============================================================
+
+# narrator_level1_activity_intro.mp3 — REMOVED (not generated · not wired)
+
+narrator_level1_round_dark_to_bright.mp3
+  Trigger: Any dark→bright round starts (Horse if random · Cow round 2) — including round 1
+  Text: "This picture is lost in the dark! Slide the brightness slider to the RIGHT — all the way to two fifty-five — to fill the middle with white light!"
+  Emotion: Encouraging, pointing right
+  Notes: Slider starts at 0 · black background silhouette (e.g. cow_black.png)
+
+narrator_level1_round_bright_to_dark.mp3
+  Trigger: Any bright→dark round starts (Horse if random · Car round 3)
+  Text: "Whoa — everything is super bright! Slide the brightness slider to the LEFT — all the way down to ZERO — to fill the middle with black!"
+  Emotion: Surprised, then guiding left
+  Notes: Slider starts at 255 · white background silhouette (e.g. car_white.png)
+
+narrator_level1_reminder.mp3
+  Trigger: Idle 30+ seconds during activity phase
+  Text: "Keep going! Move the brightness slider and watch the middle of the picture change. Zero means black, two fifty-five means white. Tap Check when the number is right!"
+  Emotion: Patient, gentle nudge
+
+narrator_level1_hint.mp3
+  Trigger: Hint button tapped
+  Text: "Hint! For a dark picture, slide RIGHT toward two fifty-five to fill with white. For a bright picture, slide LEFT toward zero to fill with black. Then tap Check!"
+  Emotion: Helpful, calm
+  Notes: On-screen hint also shows arrow direction (RIGHT → 255 or LEFT → 0)
+
+# --- Check feedback ---
+
+narrator_level1_match_success.mp3
+  Trigger: Check tapped at correct brightness (within ±25) · before reveal screen
+  Text: "Perfect brightness! You filled the shape just right — let's see what animal was hiding!"
+  Emotion: Celebratory, building anticipation
+  Notes: Chained via playLevel1Then → reveal phase; playFanfare() also fires
+
+narrator_level1_match_miss.mp3
+  Trigger: Check tapped but slider not at target
+  Text: "Not quite! Look at the number on the slider. For this picture you need zero, or two fifty-five. Slide a little more, then tap Check again!"
+  Emotion: Encouraging, not scolding
+  Notes: playError() tone also plays · on-screen text returns to round instruction
+
+
+# ============================================================
+# SECTION C — Magic Reveal (per subject · after each round)
+# ============================================================
+# On-screen revealMessage is mode-specific (see UI TEXT above).
+# These narrator clips are per-subject (3 files) — keep wording flexible for both modes.
+
+narrator_level1_reveal_horse.mp3
+  Trigger: Horse reveal screen mounts (playLevel1RevealForSubject("horse"))
+  Text: "It's a horse! You used brightness numbers to uncover a beautiful horse. Minu can see it clearly now!"
+  Emotion: Delighted, amazed
+  Notes: On-screen title: "It's a Horse!" · image: horse_black_reveal.png OR horse_white_reveal.png
+
+narrator_level1_reveal_cow.mp3
+  Trigger: Cow reveal screen mounts
+  Text: "Moo! It's a cow! Sliding brightness to two fifty-five lit up the picture and showed Minu the whole cow!"
+  Emotion: Cheerful, farm fun
+  Notes: Cow is always dark→bright round · image: cow_black_reveal.png
+
+narrator_level1_reveal_car.mp3
+  Trigger: Car reveal screen mounts
+  Text: "Vroom! It's a car! Sliding down to zero filled the shape with black and revealed the car hiding in the bright picture!"
+  Emotion: Excited, playful
+  Notes: Car is always bright→dark round · image: car_white_reveal.png
+
+narrator_level1_reveal_continue.mp3
+  Trigger: "Next Picture" tapped after reveal (rounds 1–2)
+  Text: "Ready for the next mystery animal? Let's go!"
+  Emotion: Upbeat, forward momentum
+
+narrator_level1_all_rounds_done.mp3
+  Trigger: "Final Quiz" tapped after round 3 reveal · before quiz bridge
+  Text: "Amazing! You uncovered all three hidden animals using brightness! One last challenge — the Brightness Quiz!"
+  Emotion: Proud, building anticipation
+  Notes: Chained via playLevel1Then → quiz-bridge phase
+
+
+# ============================================================
+# SECTION D — Final Quiz (3 random from pool of 5 · pass 2/3)
+# ============================================================
+
+narrator_level1_quiz_intro.mp3
+  Trigger: Quiz bridge Continue (playLevel1Then → quiz phase)
+  Text: "Brightness Quiz! I'll ask you three questions from my question bag. Get two right to pass and calibrate Minu's first lens. Remember — zero is dark, two fifty-five is bright!"
+  Emotion: Confident, encouraging
+  Notes: Pool of 5 · options shuffled on visual/text questions · retry draws a new random 3
+
+# --- One clip per quiz pool question (LEVEL1_QUIZ_POOL in level1-brightness.ts) ---
+# App picks 3 random per session — generate ALL 5 so any combo works.
+
+narrator_level1_quiz_brighter.mp3
+  Trigger: Quiz question id: which-brighter
+  Text: "Look at these two horses. Which horse is BRIGHTER? Tap the brighter one!"
+  Emotion: Teaching, comparing
+  Notes: Images only on screen — horse_black on white (correct) vs horse_white on black
+
+narrator_level1_quiz_darker.mp3
+  Trigger: Quiz question id: which-darker
+  Text: "Look at these two horses. Which horse is DARKER? Tap the darker one!"
+  Emotion: Teaching, comparing
+  Notes: Images only — horse_white on black (correct) vs horse_black on white
+
+narrator_level1_quiz_brightest_number.mp3
+  Trigger: Quiz question id: brightest-number
+  Text: "Which number means full bright? Is it zero, one twenty-eight, or two fifty-five?"
+  Emotion: Quiz-show, clear
+  Notes: Correct answer: 255 · options shuffled on screen
+
+narrator_level1_quiz_darkest_number.mp3
+  Trigger: Quiz question id: darkest-number
+  Text: "Which number means dark — no light at all? Zero, two fifty-five, or one twenty-eight?"
+  Emotion: Quiz-show, clear
+  Notes: Correct answer: 0 · options shuffled on screen
+
+narrator_level1_quiz_hands_on_bright.mp3
+  Trigger: Quiz question id: slide-bright
+  Text: "Your turn! Move the brightness slider all the way to two fifty-five — as bright as possible!"
+  Emotion: Hands-on challenge, supportive
+  Notes: Shared LevelQuiz hands-on UI · tolerance ±30
+
+# --- Quiz results (Level 1 specific — shared correct/incorrect also fire per answer) ---
+
+narrator_level1_quiz_pass.mp3
+  Trigger: Quiz passed (≥67% · 2 of 3 correct)
+  Text: "Wonderful! You understand brightness from zero to two fifty-five. Minu's first lens is calibrated!"
+  Emotion: Triumphant, warm
+  Notes: playFanfare() also fires · onComplete → global level-complete narrator chain in page.tsx
+
+narrator_level1_quiz_fail.mp3
+  Trigger: Quiz failed (<67%)
+  Text: "Almost! Remember — zero is dark and two fifty-five is bright. Let's try the quiz again with new questions!"
+  Emotion: Encouraging, never discouraging
+  Notes: Retry reshuffles 3 new questions from the pool of 5
+
+
+# ============================================================
+# FILE CHECKLIST (20 MP3s — all received ✅ June 21, 2026)
+# ============================================================
+#
+# public/audio/level_1/
+# ├── narrator_level1_intro.mp3
+# ├── narrator_level1_round_dark_to_bright.mp3
+# ├── narrator_level1_round_bright_to_dark.mp3
+# ├── narrator_level1_reminder.mp3
+# ├── narrator_level1_hint.mp3
+# ├── narrator_level1_match_success.mp3
+# ├── narrator_level1_match_miss.mp3
+# ├── narrator_level1_reveal_horse.mp3
+# ├── narrator_level1_reveal_cow.mp3
+# ├── narrator_level1_reveal_car.mp3
+# ├── narrator_level1_reveal_continue.mp3
+# ├── narrator_level1_all_rounds_done.mp3
+# ├── narrator_level1_quiz_intro.mp3
+# ├── narrator_level1_quiz_brighter.mp3
+# ├── narrator_level1_quiz_darker.mp3
+# ├── narrator_level1_quiz_brightest_number.mp3
+# ├── narrator_level1_quiz_darkest_number.mp3
+# ├── narrator_level1_quiz_hands_on_bright.mp3
+# ├── narrator_level1_quiz_pass.mp3
+# └── narrator_level1_quiz_fail.mp3
+#
+# ALSO (planet map — separate folder, already received):
+# public/audio/planets/pixels-brightness.mp3
+#
+# User asset path (mirror to dev worktree after placing files):
+# G:\Cursor\FreeBuff\minu-s-magic-glasses\public\audio\level_1\
+#
+# Sync command (worktree):
+# robocopy "G:\Cursor\FreeBuff\minu-s-magic-glasses\public\audio\level_1" "C:\Users\lanni\.grok\worktrees\freebuff-minu-s-magic-glasses\minu\public\audio\level_1" /E
+#
+# After placing files, hard-refresh browser (Ctrl+Shift+R) to test narrator triggers.

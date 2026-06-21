@@ -229,13 +229,23 @@ export function getRoundTiles(round: DetectionRound): DetectionTile[] {
   return buildTiles(round)
 }
 
-function shufflePick<T>(pool: T[], count: number): T[] {
-  const copy = [...pool]
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[copy[i], copy[j]] = [copy[j], copy[i]]
   }
-  return copy.slice(0, Math.min(count, pool.length))
+  return copy
+}
+
+function shufflePick<T>(pool: T[], count: number): T[] {
+  return shuffleArray(pool).slice(0, Math.min(count, pool.length))
+}
+
+/** Shuffle visual quiz options so the correct answer is not always first. */
+function shuffleQuizOptions(question: QuizQuestion): QuizQuestion {
+  if (question.type !== "visual_choice") return question
+  return { ...question, options: shuffleArray(question.options) }
 }
 
 /** Part 1: pick `count` random rounds from the full pool (5 categories). */
@@ -284,34 +294,34 @@ export const LEVEL5_QUIZ: QuizQuestion[] = [
   {
     type: "visual_choice",
     question:
-      "Transformations: this cat is MIRRORED (flipped). CV still sees a cat — tap it!",
+      "Transformations: one cat is UPSIDE DOWN. CV still sees a cat — tap it!",
     options: [
-      { imageSrc: charPath("black_cat"), label: "Flipped cat", correct: true, transform: "flipH" },
-      { imageSrc: charPath("golden_dog"), label: "Dog", correct: false },
-      { imageSrc: charPath("white_rabbit"), label: "Rabbit", correct: false },
-      { imageSrc: charPath("cow_face"), label: "Cow", correct: false },
+      { imageSrc: charPath("black_cat"), label: "Upside-down cat", correct: true, transform: "invert" },
+      { imageSrc: charPath("golden_dog"), label: "Flipped dog", correct: false, transform: "flipH" },
+      { imageSrc: charPath("white_rabbit"), label: "Rotated rabbit", correct: false, transform: "rotate90" },
+      { imageSrc: charPath("cow_face"), label: "Tilted cow", correct: false, transform: "tilt" },
     ],
   },
   {
     type: "visual_choice",
     question:
-      "Transformations: this car is ROTATED sideways. It's still a car — tap it!",
+      "Transformations: one car is ROTATED sideways. It's still a car — tap it!",
     options: [
       { imageSrc: charPath("red_car"), label: "Rotated car", correct: true, transform: "rotate90" },
-      { imageSrc: charPath("red_bicycle"), label: "Bicycle", correct: false },
-      { imageSrc: charPath("blue_truck"), label: "Truck", correct: false },
-      { imageSrc: charPath("green_train"), label: "Train", correct: false },
+      { imageSrc: charPath("red_bicycle"), label: "Flipped bicycle", correct: false, transform: "flipH" },
+      { imageSrc: charPath("blue_truck"), label: "Upside-down truck", correct: false, transform: "invert" },
+      { imageSrc: charPath("green_train"), label: "Tilted train", correct: false, transform: "tilt" },
     ],
   },
   {
     type: "visual_choice",
     question:
-      "Transformations: upside-down rocket! Flip & rotation don't fool detection — tap the ROCKET.",
+      "Transformations: one rocket is UPSIDE DOWN. CV still sees a rocket — tap it!",
     options: [
-      { imageSrc: charPath("ringed_planet"), label: "Planet", correct: false },
+      { imageSrc: charPath("ringed_planet"), label: "Rotated planet", correct: false, transform: "rotate90" },
       { imageSrc: charPath("red_rocket"), label: "Upside-down rocket", correct: true, transform: "invert" },
-      { imageSrc: charPath("grey_moon"), label: "Moon", correct: false },
-      { imageSrc: charPath("yellow_star"), label: "Star", correct: false },
+      { imageSrc: charPath("grey_moon"), label: "Flipped moon", correct: false, transform: "flipH" },
+      { imageSrc: charPath("yellow_star"), label: "Tilted star", correct: false, transform: "tilt" },
     ],
   },
   {
@@ -361,12 +371,12 @@ export const LEVEL5_QUIZ: QuizQuestion[] = [
   {
     type: "visual_choice",
     question:
-      "Skew & tilt: this apple is tilted. CV still classifies it — tap the TILTED APPLE!",
+      "Skew & tilt: one apple is tilted. CV still classifies it — tap the TILTED APPLE!",
     options: [
-      { imageSrc: charPath("yellow_banana"), label: "Banana", correct: false },
+      { imageSrc: charPath("yellow_banana"), label: "Flipped banana", correct: false, transform: "flipH" },
       { imageSrc: charPath("red_apple"), label: "Tilted apple", correct: true, transform: "tilt" },
-      { imageSrc: charPath("orange_fruit"), label: "Orange", correct: false },
-      { imageSrc: charPath("watermelon_slice"), label: "Watermelon", correct: false },
+      { imageSrc: charPath("orange_fruit"), label: "Rotated orange", correct: false, transform: "rotate90" },
+      { imageSrc: charPath("watermelon_slice"), label: "Upside-down watermelon", correct: false, transform: "invert" },
     ],
   },
 ]
@@ -377,5 +387,5 @@ export const LEVEL5_QUIZ_POOL = LEVEL5_QUIZ
 export const LEVEL5_QUIZ_PASS_PERCENT = 80
 
 export function getRandomLevel5Quiz(count = 5): QuizQuestion[] {
-  return shufflePick(LEVEL5_QUIZ_POOL, count)
+  return shufflePick(LEVEL5_QUIZ_POOL, count).map(shuffleQuizOptions)
 }

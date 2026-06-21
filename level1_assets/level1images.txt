@@ -1,0 +1,67 @@
+# Level 1: Pixels and Brightness — Image Assets
+# ======================================================
+# Project: Minu's Magic Glasses
+# Planet: Pixels and Brightness (Level 1)
+#
+# STATUS: ✅ 12/12 activity images received (June 21, 2026)
+#
+# WHERE FILES LIVE
+# ────────────────
+# public/images/level1/
+# G:\Cursor\FreeBuff\minu-s-magic-glasses\public\images\level1\
+#
+# FILE NAMING (actual — underscore convention)
+# ───────────────────────────────────────────
+# {subject}_black.png         — silhouette on black background (dark→bright rounds)
+# {subject}_black_reveal.png  — full-color reveal on black background
+# {subject}_white.png         — silhouette on white background (bright→dark rounds)
+# {subject}_white_reveal.png  — full-color reveal on white background
+#
+# Subjects: horse · cow · car
+#
+# HOW THE APP USES EACH FILE
+# ──────────────────────────
+# SILHOUETTE (e.g. car_black.png):
+#   · Opaque outline ONLY — interior must be TRANSPARENT (PNG alpha hole)
+#   · Sits on TOP during activity
+#
+# SLIDER ACTIVITY (solid fill — NOT the reveal image):
+#   · Transparent interior fills with solid gray: rgb(brightness, brightness, brightness)
+#   · Slider 0 = black · Slider 255 = white
+#   · Black background round: slide RIGHT → interior fills with WHITE at 255 = solved
+#   · White background round: slide LEFT → interior fills with BLACK at 0 = solved
+#   · Entire transparent interior updates uniformly as the slider moves
+#
+# REVEAL (e.g. car_black_reveal.png):
+#   · Full-color photo — shown ONLY on Magic Reveal screen after Check passes
+#
+# ROUND ASSIGNMENT (lib/level1-brightness.ts)
+# ───────────────────────────────────────────
+# Round 1 Horse — random: black (slide→255) OR white (slide→0)
+# Round 2 Cow   — cow_black.png → cow_black_reveal.png
+# Round 3 Car   — car_white.png → car_white_reveal.png
+#
+# QUIZ (silhouette + opposite background — transparent interior shows bg color)
+# ─────────────────────────────────────────────────────────────────────────────
+# Brighter (correct): horse_black.png on WHITE bg → bright horse in middle
+# Brighter (wrong):   horse_white.png on BLACK bg → dark horse in middle
+# Darker (correct):   horse_white.png on BLACK bg → dark horse in middle
+# Darker (wrong):   horse_black.png on WHITE bg → bright horse in middle
+#
+# ============================================================
+# FILE CHECKLIST (12 files — all received ✅)
+# ============================================================
+#
+# public/images/level1/
+# ├── horse_black.png           ✅
+# ├── horse_black_reveal.png    ✅
+# ├── horse_white.png           ✅
+# ├── horse_white_reveal.png    ✅
+# ├── cow_black.png             ✅
+# ├── cow_black_reveal.png      ✅
+# ├── cow_white.png             ✅
+# ├── cow_white_reveal.png      ✅
+# ├── car_black.png             ✅
+# ├── car_black_reveal.png      ✅
+# ├── car_white.png             ✅
+# └── car_white_reveal.png      ✅

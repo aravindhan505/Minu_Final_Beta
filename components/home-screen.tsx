@@ -23,8 +23,6 @@ type HomeScreenProps = {
   soundOn: boolean
   onToggleSound: () => void
   onResetProgress: () => void
-  bgmVolume: number
-  onBGMVolumeChange: (v: number) => void
   sfxVolume: number
   onSFXVolumeChange: (v: number) => void
   voiceVolume: number
@@ -37,8 +35,6 @@ export function HomeScreen({
   soundOn,
   onToggleSound,
   onResetProgress,
-  bgmVolume,
-  onBGMVolumeChange,
   sfxVolume,
   onSFXVolumeChange,
   voiceVolume,
@@ -169,15 +165,6 @@ export function HomeScreen({
 
               {soundOn && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-border bg-background/50 p-4">
-                  <LevelSlider
-                    id="bgm"
-                    label="Music"
-                    min={0}
-                    max={100}
-                    value={bgmVolume}
-                    color="var(--chart-2)"
-                    onChange={(_id, v) => onBGMVolumeChange(v)}
-                  />
                   <LevelSlider
                     id="sfx"
                     label="Effects"

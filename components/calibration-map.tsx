@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button"
 import { MinuSpaceshipFlyer } from "@/components/minu-spaceship-flyer"
 import { Starfield } from "@/components/starfield"
 import { levels, planetImages, type Level } from "@/lib/minu-config"
-import { playClick, playMapExplainOnce, playPlanetNarrator, stopNarrator, unlockAudioFromGesture } from "@/lib/audio"
+import {
+  hasMapBeenExplained,
+  playClick,
+  playMapExplainOnce,
+  playPlanetNarrator,
+  stopNarrator,
+  unlockAudioFromGesture,
+} from "@/lib/audio"
 import { cn } from "@/lib/utils"
 
 const PLANET_COUNT = levels.length
@@ -212,7 +219,7 @@ export function CalibrationMap({
   const [activeIndex, setActiveIndex] = useState(focusIndex)
   const [isTransitioning, setIsTransitioning] = useState(false)
   const orbitRef = useRef<HTMLDivElement>(null)
-  const [mapIntroDone, setMapIntroDone] = useState(false)
+  const [mapIntroDone, setMapIntroDone] = useState(() => hasMapBeenExplained())
   const lastPlanetNarrator = useRef<{ index: number; at: number } | null>(null)
   const [orbitRadii, setOrbitRadii] = useState({ radiusX: 320, radiusY: 72 })
   const [orbitSize, setOrbitSize] = useState({ width: 800, height: 400 })
@@ -222,6 +229,11 @@ export function CalibrationMap({
   const isCompleted = completed.includes(activeLevel.id)
 
   useEffect(() => {
+    if (hasMapBeenExplained()) {
+      setMapIntroDone(true)
+      return
+    }
+
     playMapExplainOnce({ onComplete: () => setMapIntroDone(true) })
   }, [])
 
@@ -261,13 +273,14 @@ export function CalibrationMap({
       if (index < 0 || index >= levels.length || index === activeIndex || isTransitioning) return
       unlockAudioFromGesture()
       playClick()
-      stopNarrator()
+      // Let the one-time map explain finish before planet names take over.
+      if (mapIntroDone) stopNarrator()
       setIsTransitioning(true)
       setActiveIndex(index)
       onFocusChange(levels[index].id)
       setTimeout(() => setIsTransitioning(false), 650)
     },
-    [activeIndex, isTransitioning, onFocusChange],
+    [activeIndex, isTransitioning, mapIntroDone, onFocusChange],
   )
 
   const goPrev = useCallback(() => {

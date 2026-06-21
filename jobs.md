@@ -1,7 +1,7 @@
 # Minu's Magic Glasses — Project Status & Session Tracker
 
-**Last Updated:** June 20, 2026
-**Last Session:** Level 3 narrator audio (25 MP3s) wired — bridge screens, tracing triggers, reveal + quiz (`lib/level3-audio.ts`)
+**Last Updated:** June 21, 2026
+**Last Session:** Level 1 narrator audio (20/20 MP3s) wired — bridge screens, rounds, reveal, quiz (`lib/level1-audio.ts`)
 
 ---
 
@@ -21,7 +21,7 @@ This is the **single source of truth** for project status. If a session terminat
 | Intro screen (video player with fallback) | ✅ Done | Uses `/Intro.mp4`, fallback to poster |
 | Home screen (title, Minu, Play, Settings) | ✅ Done | Sound toggle, reset progress |
 | Planet Map (solar-system carousel) | ✅ Done | Single-planet focus, neighbors visible on orbit, tap to start |
-| Level screen placeholder | ✅ Done | "Coming soon" stub |
+| Level screen routing | ✅ Done | All 5 levels lazy-loaded from `level-screen.tsx` |
 | Minu pose config (14 poses mapped) | ✅ Done | `lib/minu-config.ts` |
 | Starfield component (hydration fix) | ✅ Done | `components/starfield.tsx` |
 | Responsive viewport (device-width, dvh) | ✅ Done | `min-h-dvh` used everywhere |
@@ -48,11 +48,8 @@ This is the **single source of truth** for project status. If a session terminat
 | Master sound toggle (`_soundEnabled`) | ✅ Done | `lib/audio.ts` — gates all SFX + BGM |
 | Sound toggle wired to UI | ✅ Done | `useEffect` syncs `soundOn` state to `setSoundEnabled()` |
 | Default sound ON | ✅ Done | `soundOn` defaults to `true` in page.tsx and audio.ts |
-| Ambient background music | ✅ Done | Web Audio API — 3 detuned sine oscillators + LFO pad |
-| BGM auto-starts on load | ✅ Done | `startBGM()` in useEffect on mount, cleanup on unmount |
-| BGM fades with sound toggle | ✅ Done | `updateBGMVolume()` ramps gain, stops when muted |
-| Volume controls in Settings | ✅ Done | 3 sliders: Music (0–100), Effects (0–100), Voice (0–100) |
-| BGM volume control | ✅ Done | `setBGMVolume()` adjusts master gain, scales 0–1 → 0–0.12 |
+| Ambient background music | ❌ Removed | User-requested — constant space buzz removed from `lib/audio.ts` |
+| Volume controls in Settings | ✅ Done | 2 sliders: Effects (0–100), Voice (0–100) |
 | SFX volume control | ✅ Done | `setSFXVolume()` multiplies all tone volumes |
 | Voice volume control | ✅ Done | `setVoiceVolume()` multiplier (ready for MP3 playback) |
 | Volume sliders hide when muted | ✅ Done | Settings panel conditionally shows sliders when soundOn |
@@ -69,7 +66,8 @@ This is the **single source of truth** for project status. If a session terminat
 | Quiz correct/incorrect narrator | ✅ Done | `level-quiz.tsx` — alternates between 2 clips randomly |
 | Level complete narrator | ✅ Done | `page.tsx` — waits for MP3 `onEnd` before returning to map (15s fallback) |
 | All levels complete narrator | ✅ Done | `page.tsx` — plays when all 5 levels done |
-| Narrator audio files wired (86) | ✅ Done | 11 shared `audio/minu/` + 31 L5 + 19 L2 + 25 L3 |
+| Narrator audio files wired (133) | ✅ Done | 11 shared + 20 L1 + 19 L2 + 25 L3 + 27 L4 + 31 L5 |
+| Level 1 narrator triggers | ✅ Done | `playLevel1Narrator()` — bridges, rounds, hints, reveal, quiz |
 | Level 2 narrator triggers | ✅ Done | `playLevel2Narrator()` — bridges, rounds, hints, reveal, quiz |
 | Level 3 narrator triggers | ✅ Done | `playLevel3Narrator()` — bridges, rounds, hints, reveal, quiz |
 | Level 5 narrator triggers | ✅ Done | `playLevel5Narrator()` — intro chain, rounds, hints, hierarchy, quiz |
@@ -116,6 +114,48 @@ This is the **single source of truth** for project status. If a session terminat
 | `minu-dialogues.txt` (v2) | ✅ Done | 58 dialogue lines (28 narrator + 30 Minu) |
 | `minu-pose-prompts.txt` | ✅ Done | Prompts for 6 remaining Minu poses |
 | `jobs.md` (this file) | ✅ Done | Project status tracker |
+
+### Level 1: Pixels and Brightness ✅ COMPLETE (June 21)
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Brightness slider reveal (0–255) | ✅ Done | Dark→bright (slide to 255) and bright→dark (slide to 0) |
+| 3 rounds — Horse, Cow, Car | ✅ Done | Horse random mode; Cow black-bg; Car white-bg |
+| Magic Reveal screen | ✅ Done | Shows `{subject}-revealed.png` after each round |
+| Final brightness quiz (5 pool / 3 random) | ✅ Done | Pass 2/3 (67%) · visual + text + hands-on |
+| Bridge screens | ✅ Done | Intro + Quiz bridges via `Level5PartBridge` + `playLevel1Then` |
+| **Level 1 narrator audio (20 MP3s)** | ✅ Done | `public/audio/level_1/` — all clips from `level1_assets/level1audio.txt` |
+| Level 1 audio triggers wired | ✅ Done | `lib/level1-audio.ts` + `playLevel1Then()` chains · no activity_intro |
+| Image asset spec | ✅ Done | `level1_assets/level1images.txt` — 11 PNGs (horse/cow/car + quiz) |
+| Wired in level-screen | ✅ Done | Lazy-loaded; intro handled in module (not global) |
+| Planet name + narrator | ✅ Done | "Pixels and Brightness" · `pixels-brightness.mp3` on map |
+
+**Level 1 flow:** Intro bridge → 3 brightness rounds (`round_dark_to_bright` / `round_bright_to_dark` per round) → reveal per subject → `all_rounds_done` → Quiz bridge → 3 random quiz Qs (2/3 pass) → level complete
+
+**Level 1 audio map (`public/audio/level_1/`):**
+| Trigger | File |
+|---------|------|
+| Intro bridge | `narrator_level1_intro.mp3` |
+| Round start (dark→bright) | `narrator_level1_round_dark_to_bright.mp3` |
+| Round start (bright→dark) | `narrator_level1_round_bright_to_dark.mp3` |
+| Idle 30s | `narrator_level1_reminder.mp3` |
+| Hint | `narrator_level1_hint.mp3` |
+| Check correct | `narrator_level1_match_success.mp3` → reveal |
+| Check wrong | `narrator_level1_match_miss.mp3` |
+| Reveal screen | `narrator_level1_reveal_{horse,cow,car}.mp3` |
+| Next round | `narrator_level1_reveal_continue.mp3` |
+| All rounds done | `narrator_level1_all_rounds_done.mp3` → quiz bridge |
+| Quiz bridge | `narrator_level1_quiz_intro.mp3` |
+| Quiz questions | `narrator_level1_quiz_*.mp3` (5 pool ids) |
+| Quiz pass/fail | `narrator_level1_quiz_pass.mp3` / `quiz_fail.mp3` |
+
+**Files:**
+- `lib/level1-brightness.ts` — rounds, quiz, brightness helpers
+- `lib/level1-audio.ts` — Level 1 narrator path + reveal/quiz maps
+- `components/level-1-pixels-and-brightness.tsx` — full level orchestrator
+- `level1_assets/level1images.txt` — image prompts + checklist
+- `level1_assets/level1audio.txt` — narrator script + checklist
+
+**Level 1 images:** ✅ 12/12 received · **Level 1 audio:** ✅ 20/20 received and wired
 
 ### Level 2: Color Potion Time (RGB Mixing) ✅ COMPLETE (June 19)
 | Feature | Status | Notes |
@@ -297,7 +337,7 @@ Each teammate builds ONE level module independently.
 
 | Module | Assigned To | Status | File Name |
 |--------|-------------|--------|-----------|
-| Level 1: Numbers to Brightness | _[TBD]_ | 🔵 Ready to start | `level-1-numbers-to-brightness.tsx` |
+| Level 1: Pixels and Brightness | Buffy | ✅ Done | `level-1-pixels-and-brightness.tsx` — slider reveal horse/cow/car |
 | Level 2: Brightness in Color | Buffy | ✅ Done | `level-2-brightness-in-color.tsx` — Color Potion RGB mixing |
 | Level 3: Edge Detection | Buffy | ✅ Done | Silhouette-first tracing · 3 random/6 · 100% reveals color · edge quiz 2/3 |
 | Level 4: Feature Recognition | Buffy | ✅ Done | Common features activity · 8-pair singles · 5 random/run · visual quiz 2/3 · full narrator audio wired |
@@ -310,14 +350,14 @@ Each teammate builds ONE level module independently.
 ### Phase 4: Integration — ⏳ WAITING ON PHASE 3
 | Task | Status | Owner | Notes |
 |------|--------|-------|-------|
-| Wire all 5 modules into `level-screen.tsx` | 🟡 Partial | Buffy | Levels 2, 3, 4, 5 wired; Level 1 placeholder |
+| Wire all 5 modules into `level-screen.tsx` | ✅ Done | Buffy | All 5 levels lazy-loaded; intros in modules |
 | Update `level-data.ts` with all level configs | ❌ Pending | Buffy | After all modules received |
 | Update CalibrationMap with glasses progress UI | ❌ Pending | Buffy | |
 | Build `celebration-screen.tsx` (final screen) | ❌ Pending | Buffy | After all 5 levels complete |
 | Build `level-complete-overlay.tsx` | ❌ Pending | Buffy | Per-level completion |
 | Add localStorage persistence | ❌ Pending | Buffy | Save progress across sessions |
-| Replace Web Speech API TTS with MP3 audio | 🟡 Partial | Buffy | 113 narrator files wired (L2/L3/L4/L5 packs). Remaining: L1 intro + Minu reactions (30) |
-| Wire narrator + Minu audio to triggers | 🟡 Partial | Buffy | Global + L2/L3/L4/L5 narrator wired. Minu reactions pending |
+| Replace Web Speech API TTS with MP3 audio | 🟡 Partial | Buffy | L1–L5 narrator packs wired. Minu reactions (30) pending |
+| Wire narrator + Minu audio to triggers | 🟡 Partial | Buffy | Global + L1–L5 narrator triggers wired. Minu reactions pending |
 | Update LevelConfig type for new audio fields | ❌ Pending | Buffy | Match spec v2.2 (narratorIntro, minuIntro, etc.) |
 
 ### Phase 5: Polish & QA — ⏳ WAITING ON PHASE 4
@@ -334,8 +374,8 @@ Each teammate builds ONE level module independently.
 ## 3. What We're Waiting For
 
 ### 🎵 Audio MP3 Files (58 files in minu-dialogues + level-specific packs)
-**Waiting on:** User (you) — Level 1/4 narrator packs + 30 Minu reaction files
-**Status:** 🟡 L2 (19/19), L3 (25/25), L5 (31/31) wired. 11 shared wired. L1/L4 intros + 30 Minu remaining.
+**Waiting on:** User (you) — 30 Minu reaction files
+**Status:** 🟡 L1 (20/20), L2 (19/19), L3 (25/25), L4 (27/27), L5 (31/31) wired. 30 Minu remaining.
 
 **Shared files (`public/audio/minu/`) — 11 wired:**
 ```
@@ -377,8 +417,17 @@ public/audio/minu/
 - Helper: `lib/level4-audio.ts` → `playLevel4Narrator()` / `playLevel4Then()` / `playLevel4ExplainForRound()`
 - Optional 4 Minu L4 reactions: not generated (skipped)
 
-**Files still needed (Level 1 narrator + 30 Minu):**
-- Level 1 intro/instruction/quiz narrator files (see `minu-dialogues.txt`)
+**Level 1 files (`public/audio/level_1/`) — 20/20 received and wired ✅**
+- Spec: `level1_assets/level1audio.txt`
+- User path: `G:\Cursor\FreeBuff\minu-s-magic-glasses\public\audio\level_1\`
+- Helper: `lib/level1-audio.ts` → `playLevel1Narrator()` / `playLevel1Then()` / `playLevel1RevealForSubject()`
+- Note: `narrator_level1_activity_intro.mp3` intentionally omitted (not wired)
+
+**Level 1 images (`public/images/level1/`) — 12/12 received ✅**
+- Spec: `level1_assets/level1images.txt`
+- User path: `G:\Cursor\FreeBuff\minu-s-magic-glasses\public\images\level1\`
+
+**Files still needed (30 Minu):**
 - 30 Minu reaction files + 5 idle/special (see `minu-dialogues.txt` Sections 5–6)
 
 **File naming convention:**
@@ -466,15 +515,19 @@ public/images/level4/singles/
 └── pair-twin-strawberries-left.png / -right.png
 ```
 
-### 🖼️ Other Level Images (Level 1 + legacy spec)
-**Waiting on:** User (you)
-**Status:** ❌ NOT STARTED (Level 1 brightness pair)
+### 🖼️ Level 1 Images (Pixels and Brightness)
+**Status:** ✅ DONE — 12 PNGs in `public/images/level1/` (synced from G:)
 
 ```
-public/images/
-├── level1-bright.png
-└── level1-dark.png
+public/images/level1/
+├── horse_black.png / horse_black_reveal.png
+├── horse_white.png / horse_white_reveal.png
+├── cow_black.png   / cow_black_reveal.png
+├── cow_white.png   / cow_white_reveal.png
+├── car_black.png   / car_black_reveal.png
+└── car_white.png   / car_white_reveal.png
 ```
+Quiz composes silhouettes on opposite backgrounds: `horse_black` on white (bright), `horse_white` on black (dark).
 
 ### 🪐 Planet Map Planet PNGs (5 files)
 **Waiting on:** User (you)
@@ -510,7 +563,7 @@ public/glasses.svg (or glasses.png)
 Each module is a single `.tsx` file placed in:
 ```
 components/
-├── level-1-numbers-to-brightness.tsx
+├── level-1-pixels-and-brightness.tsx  ✅ Done
 ├── level-2-brightness-in-color.tsx
 ├── level-3-edge-detection.tsx
 ├── level-4-feature-recognition.tsx

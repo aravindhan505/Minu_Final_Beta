@@ -280,6 +280,21 @@
   .animate-pop-in {
     animation: pop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+  @keyframes confetti-burst {
+    0% {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--confetti-tx), var(--confetti-ty))
+        rotate(var(--confetti-rot)) scale(0.5);
+    }
+  }
+  .confetti-particle {
+    animation: confetti-burst 1.15s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    will-change: transform, opacity;
+  }
   @keyframes shake {
     0%, 100% { transform: translateX(0); }
     20% { transform: translateX(-4px); }

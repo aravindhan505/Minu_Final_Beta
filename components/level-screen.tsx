@@ -23,6 +23,7 @@ type LevelScreenProps = {
 }
 
 // Lazy-load level modules (only imported when that level is active)
+const Level1 = lazy(() => import("@/components/level-1-pixels-and-brightness"))
 const Level2 = lazy(() => import("@/components/level-2-brightness-in-color"))
 const Level3 = lazy(() => import("@/components/level-3-edge-detection"))
 const Level4 = lazy(() => import("@/components/level-4-feature-recognition"))
@@ -33,12 +34,21 @@ const Level5 = lazy(() => import("@/components/level-5-image-classification"))
  */
 export function LevelScreen({ level, onBack, onComplete }: LevelScreenProps) {
   useEffect(() => {
-    // Levels 2–5 intros are chained inside each module (bridge screens + narrator timing).
-    if (level.id === 2 || level.id === 3 || level.id === 4 || level.id === 5) return () => stopNarrator()
+    // Levels 1–5 intros are chained inside each module (bridge screens + narrator timing).
+    if (level.id >= 1 && level.id <= 5) return () => stopNarrator()
     const introFile = LEVEL_INTRO_FILES[level.id]
     if (introFile) playNarratorFile(introFile)
     return () => stopNarrator()
   }, [level.id])
+
+  // Level 1: Pixels and Brightness — 0–255 slider reveal
+  if (level.id === 1) {
+    return (
+      <Suspense fallback={<PlaceholderLevel level={level} onBack={onBack} onComplete={onComplete} />}>
+        <Level1 onComplete={() => onComplete(level.id)} onBack={onBack} />
+      </Suspense>
+    )
+  }
 
   // Level 2: Color Potion Time — RGB mixing
   if (level.id === 2) {
@@ -76,7 +86,6 @@ export function LevelScreen({ level, onBack, onComplete }: LevelScreenProps) {
     )
   }
 
-  // Level 1: placeholder until module is built
   return <PlaceholderLevel level={level} onBack={onBack} onComplete={onComplete} />
 }
 
